@@ -45,6 +45,10 @@
   .chips button{padding:12px 0;font-size:20px;font-weight:800;border-radius:12px;background:#0b0d11;border:1px solid var(--line)}
   .chips button.sel{background:var(--warn);color:#2a1a00;border-color:var(--warn)}
   .chips button:disabled{opacity:.25}
+  .eta{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+  .eta .v{font-size:40px}
+  .eta .r{text-align:right;font-size:14px;color:var(--mut);line-height:1.5}
+  .eta .r b{color:var(--txt);font-size:16px}
   .quote{margin:12px 0 0;padding:14px 16px 14px 18px;border-left:3px solid var(--acc);background:rgba(61,220,132,.06);border-radius:0 14px 14px 0;font-size:16px;line-height:1.45;font-style:italic;color:#d6dbe4;min-height:72px;display:flex;align-items:center;cursor:pointer;transition:opacity .35s}
   .quote.fade{opacity:0}
   body.basic .pro{display:none!important}
@@ -64,7 +68,13 @@
   .cur .target{font-size:15px;color:var(--mut);margin-top:2px}
   .ok{color:var(--acc)} .warn{color:var(--warn)} .bad{color:var(--bad)}
   .status{font-size:17px;font-weight:600;text-align:center;padding:12px;border-radius:12px;background:#0b0d11}
-  .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .rsc{background:#2b2210;color:var(--warn);border:1px solid rgba(255,176,32,.35);font-weight:700}
+  .rtag{display:inline-block;background:var(--warn);color:#2a1a00;border-radius:6px;padding:0 6px;font-size:12px;font-weight:800;margin-left:4px;vertical-align:1px}
+  .rchips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  .rchips button{padding:12px 0;font-weight:800;font-size:18px;background:#0b0d11;border:1px solid var(--line)}
+  .rrow{display:flex;gap:10px;margin-top:10px}
+  .rrow label{flex:1}
   .tools button{font-size:14px;padding:12px 6px}
   .paused{background:var(--warn);color:#2a1a00}
   table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
@@ -157,12 +167,20 @@
       <div class="bar"><i id="cntBar" style="background:var(--acc)"></i></div>
     </div>
 
+    <div class="card">
+      <div class="eta">
+        <div><div class="k" data-i="etaTitle"></div><div class="v" id="etaT">—</div></div>
+        <div class="r"><span data-i="shiftEndAt"></span> <b id="endT">—</b><br><span id="etaD"></span></div>
+      </div>
+    </div>
+
     <div class="card"><div class="status" id="status">—</div></div>
 
     <div class="tools">
       <button id="pauseBtn"></button>
       <button id="undoBtn" data-i="undo"></button>
       <button id="resetBtn" data-i="finish"></button>
+      <button id="rescueBtn" class="rsc" data-i="rescueBtn"></button>
     </div>
 
     <div class="card free pro" style="margin-top:12px">
@@ -187,6 +205,7 @@
     </div>
     <div class="quote" data-q style="margin:0 0 12px"></div>
     <div class="exp" style="margin:0 0 12px"><button id="fSave" data-i="saveXlsx"></button><button class="g" id="fShare" data-i="shareXlsx"></button></div>
+    <button class="rsc" id="fRescue" style="width:100%;margin-bottom:12px" data-i="rescueMore"></button>
     <button class="primary" id="newBtn" data-i="newShift"></button>
     <div class="card" style="margin-top:12px">
       <table class="lg"><thead><tr><th>#</th><th>🚚</th><th>📦</th><th data-i="time"></th><th>±</th></tr></thead><tbody id="fLog"></tbody></table>
@@ -220,6 +239,19 @@
 </div>
 <div class="toast hidden" id="toast"></div>
 
+<div class="modal hidden" id="rModal">
+  <div class="card">
+    <p style="margin:0 0 4px;font-weight:700;font-size:19px" data-i="rescueTitle"></p>
+    <div class="hint" style="margin:0" data-i="rescueHint"></div>
+    <div class="rchips" id="rChips"><button data-n="5">5</button><button data-n="10">10</button><button data-n="20">20</button><button data-n="30">30</button></div>
+    <div class="rrow">
+      <label><span class="k" data-i="rescueN"></span><input id="rN" type="number" inputmode="numeric" min="1" value="10"></label>
+      <label><span class="k" data-i="rescueTime"></span><input id="rMin" type="number" inputmode="numeric" min="0" value="0"></label>
+    </div>
+    <div class="hint" id="rNow"></div>
+    <div class="row" style="margin-top:14px"><button id="rCancel" data-i="no"></button><button id="rDel" class="hidden" data-i="rescueRemove"></button><button id="rAdd" style="background:var(--warn);color:#2a1a00;font-weight:800" data-i="rescueAdd"></button></div>
+  </div>
+</div>
 <div class="modal hidden" id="modal">
   <div class="card">
     <p id="mText"></p>
@@ -271,6 +303,28 @@ ro:{stopN:'👥 Clienți la această oprire',stops:'Opriri',hStop:'Nr. oprire',h
 tr:{stopN:'👥 Bu duraktaki müşteri',stops:'Duraklar',hStop:'Durak no',hParcels:'Paket no',hCount:'Müşteri',fStops:'{s} durak'}
 };
 for(const k in L4) Object.assign(L[k],L4[k]);
+
+const L5={
+en:{uH:'h',uM:'min',etaTitle:'🏁 You will finish at',shiftEndAt:'Shift ends',etaEarly:'{t} before shift end',etaLate:'{t} after shift end',etaWait:'after the first delivery'},
+de:{uH:'Std.',uM:'Min.',etaTitle:'🏁 Du bist fertig um',shiftEndAt:'Schichtende',etaEarly:'{t} vor Schichtende',etaLate:'{t} nach Schichtende',etaWait:'nach der ersten Zustellung'},
+ru:{uH:'ч',uM:'мин',etaTitle:'🏁 Закончишь в',shiftEndAt:'Конец смены',etaEarly:'на {t} раньше конца смены',etaLate:'на {t} позже конца смены',etaWait:'после первой доставки'},
+uk:{uH:'год',uM:'хв',etaTitle:'🏁 Закінчиш о',shiftEndAt:'Кінець зміни',etaEarly:'на {t} раніше кінця зміни',etaLate:'на {t} пізніше кінця зміни',etaWait:'після першої доставки'},
+pl:{uH:'godz.',uM:'min',etaTitle:'🏁 Skończysz o',shiftEndAt:'Koniec zmiany',etaEarly:'{t} przed końcem zmiany',etaLate:'{t} po końcu zmiany',etaWait:'po pierwszej dostawie'},
+ro:{uH:'h',uM:'min',etaTitle:'🏁 Termini la',shiftEndAt:'Sfârșit tură',etaEarly:'cu {t} înainte de final',etaLate:'cu {t} după final',etaWait:'după prima livrare'},
+tr:{uH:'sa',uM:'dk',etaTitle:'🏁 Bitiş saatin',shiftEndAt:'Vardiya sonu',etaEarly:'vardiya bitiminden {t} önce',etaLate:'vardiya bitiminden {t} sonra',etaWait:'ilk teslimattan sonra'}
+};
+for(const k in L5) Object.assign(L[k],L5[k]);
+
+const L6={
+en:{etaTitle:'🏠 Home at',rescueBtn:'🛟 Rescue',rescueMore:'🛟 Rescue — take more parcels',rescueTitle:'🛟 Rescue parcels',rescueHint:'Parcels you take over from colleagues at the end of the route.',rescueN:'Parcels',rescueTime:'+ shift minutes',rescueAdd:'Add',rescueRemove:'Remove',rescueNow:'Rescue in this shift: {n}',hRescue:'Rescue'},
+de:{etaTitle:'🏠 Feierabend um',rescueBtn:'🛟 Rescue',rescueMore:'🛟 Rescue — weitere Pakete übernehmen',rescueTitle:'🛟 Rescue-Pakete',rescueHint:'Pakete, die du am Ende der Tour von Kollegen übernimmst.',rescueN:'Pakete',rescueTime:'+ Schicht-Minuten',rescueAdd:'Hinzufügen',rescueRemove:'Entfernen',rescueNow:'Rescue in dieser Schicht: {n}',hRescue:'Rescue'},
+ru:{etaTitle:'🏠 Домой в',rescueBtn:'🛟 Рескью',rescueMore:'🛟 Рескью — взять ещё посылки',rescueTitle:'🛟 Рескью-посылки',rescueHint:'Посылки, которые ты забираешь у коллег в конце маршрута.',rescueN:'Посылок',rescueTime:'+ минут к смене',rescueAdd:'Добавить',rescueRemove:'Убрать',rescueNow:'Рескью в этой смене: {n}',hRescue:'Рескью'},
+uk:{etaTitle:'🏠 Додому о',rescueBtn:'🛟 Рескʼю',rescueMore:'🛟 Рескʼю — взяти ще посилки',rescueTitle:'🛟 Рескʼю-посилки',rescueHint:'Посилки, які ти забираєш у колег наприкінці маршруту.',rescueN:'Посилок',rescueTime:'+ хвилин до зміни',rescueAdd:'Додати',rescueRemove:'Прибрати',rescueNow:'Рескʼю в цій зміні: {n}',hRescue:'Рескʼю'},
+pl:{etaTitle:'🏠 Do domu o',rescueBtn:'🛟 Rescue',rescueMore:'🛟 Rescue — weź więcej paczek',rescueTitle:'🛟 Paczki rescue',rescueHint:'Paczki, które przejmujesz od kolegów pod koniec trasy.',rescueN:'Paczek',rescueTime:'+ minut zmiany',rescueAdd:'Dodaj',rescueRemove:'Usuń',rescueNow:'Rescue na tej zmianie: {n}',hRescue:'Rescue'},
+ro:{etaTitle:'🏠 Acasă la',rescueBtn:'🛟 Rescue',rescueMore:'🛟 Rescue — ia mai multe colete',rescueTitle:'🛟 Colete rescue',rescueHint:'Colete preluate de la colegi la finalul traseului.',rescueN:'Colete',rescueTime:'+ minute de tură',rescueAdd:'Adaugă',rescueRemove:'Elimină',rescueNow:'Rescue în această tură: {n}',hRescue:'Rescue'},
+tr:{etaTitle:'🏠 Eve dönüş',rescueBtn:'🛟 Rescue',rescueMore:'🛟 Rescue — daha fazla paket al',rescueTitle:'🛟 Rescue paketleri',rescueHint:'Rota sonunda iş arkadaşlarından devraldığın paketler.',rescueN:'Paket',rescueTime:'+ vardiya dakikası',rescueAdd:'Ekle',rescueRemove:'Kaldır',rescueNow:'Bu vardiyada rescue: {n}',hRescue:'Rescue'}
+};
+for(const k in L6) Object.assign(L[k],L6[k]);
 const LK='delivery-lang';
 let lang='en';
 try{lang=localStorage.getItem(LK)||''}catch(e){}
@@ -358,7 +412,7 @@ $('doneBtn').onclick=()=>{
   S.phase='drive'; S.phaseStartWork=w; S.curDriveMs=0; S.stopN=1;
   S.curStartWork=w;
   const remParcels=S.total - cnt(S.log);
-  if(remParcels<=0){S.finished=true; archive(S,w); save(); show(); return;}
+  if(remParcels<=0){S.finished=true; S.finishedAt=now; archive(S,w); save(); show(); return;}
   S.curTarget=Math.max(0,(S.shift - w)/remParcels);
   save(); render(); buzz(80); nextQuote();
 };
@@ -401,13 +455,15 @@ function ask(text,yes){
 function splitTot(log){let dr=0,dl=0,n=0,p=0;log.forEach(r=>{if(r.deliv!=null){dr+=r.drive||0;dl+=r.deliv;n++;p+=(r.n||1)}});return{dr,dl,n,p}}
 function splitHtml(log){const x=PRO?splitTot(log):{n:0};return (PRO&&log.length?'<br>'+t('fStops',{s:log.length}):'')+(x.n?` · 🚚 ${fmt(x.dr,true)} · 📦 ${fmt(x.dl,true)}<br>⌀ 🚚 ${fmt(x.dr/x.n)} / 📦 ${fmt(x.dl/x.p)}`:'')}
 function rangeStr(log,i){let a=1;for(let k=0;k<i;k++)a+=(log[k].n||1);const n=log[i].n||1;return n>1?`${a}–${a+n-1}`:String(a)}
-function logRows(log){
-  log=log||S.log;
+function logRows(log,base){
+  if(!log){log=S.log;base=S.baseTotal}
+  if(base==null) base=Infinity;
   return log.map((r,i)=>{
     const d=r.dur-r.target, c=d<=0?'ok':'bad';
     const dr=r.deliv!=null?fmt(r.drive||0):'—', dl=r.deliv!=null?fmt(r.deliv):'—';
     const nn=r.n||1;
-    return `<tr><td>${rangeStr(log,i)}${nn>1?'<span class="xn">×'+nn+'</span>':''}</td><td style="color:var(--blue)">${dr}</td><td class="ok">${dl}</td><td>${fmt(r.dur)}</td><td class="${c}">${d<=0?'':'+'}${fmt(d)}</td></tr>`;
+    const pn=+String(rangeStr(log,i)).split('–')[0];
+    return `<tr><td>${rangeStr(log,i)}${nn>1?'<span class="xn">×'+nn+'</span>':''}${pn>base?'<span class="rtag">🛟</span>':''}</td><td style="color:var(--blue)">${dr}</td><td class="ok">${dl}</td><td>${fmt(r.dur)}</td><td class="${c}">${d<=0?'':'+'}${fmt(d)}</td></tr>`;
   }).reverse().join('');
 }
 
@@ -427,7 +483,7 @@ function show(){
     $('fTotal').textContent=fmt(w,true);
     const diff=S.shift-w;
     $('fInfo').innerHTML=t('fInfo',{n:S.total,a:fmt(w/S.total)})+' · '+(diff>=0?'<span class="ok">'+t('reserve',{t:fmt(diff,true)})+'</span>':'<span class="bad">'+t('overrun',{t:fmt(-diff,true)})+'</span>');
-    $('fInfo').innerHTML+=splitHtml(S.log);
+    $('fInfo').innerHTML+=splitHtml(S.log)+(S.rescue?'<br>🛟 '+t('hRescue')+': +'+S.rescue:'');
     $('fLog').innerHTML=logRows();
     return;
   }
@@ -452,7 +508,7 @@ function render(){
   const dlv=PRO && S.phase==='deliv';
   const phStart=dlv?S.phaseStartWork:S.curStartWork;
   const drv=dlv?(S.curDriveMs||0):cur, dl=dlv?w-S.phaseStartWork:0;
-  $('swHead').textContent=t('swHead',{n:nStop>1?`${done+1}–${done+nStop}`:done+1,t:S.total});
+  $('swHead').innerHTML=t('swHead',{n:nStop>1?`${done+1}–${done+nStop}`:done+1,t:S.total})+(S.rescue?` <span class="rtag">🛟 +${S.rescue}</span>`:'');
   renderChips();
   const tag=$('phTag'); tag.textContent=dlv?'📦 '+t('phDeliv'):'🚚 '+t('phDrive'); tag.className='phase pro '+(dlv?'dlv':'drv');
   $('curTime').innerHTML=fmtSW(w-phStart);
@@ -490,6 +546,23 @@ function render(){
     $('nextT').className='v small '+(nt>=plan?'ok':nt>=plan*0.8?'warn':'bad');
   } else {$('nextT').textContent=t('last');$('nextT').className='v small'}
   $('planT').textContent=fmt(plan);
+
+  // Прогноз окончания: остаток посылок × фактический средний темп
+  const clk=ms=>new Date(ms).toLocaleTimeString(dloc(),{hour:'2-digit',minute:'2-digit'});
+  const shiftEndAt=now+(S.shift-w);                // с учётом перерывов
+  $('endT').textContent=clk(shiftEndAt);
+  if(done>0){
+    const pace=w/done;                              // среднее время на посылку
+    const remainMs=Math.max(0,rem*pace-Math.min(cur,pace));
+    const etaAt=now+remainMs;
+    $('etaT').textContent=clk(etaAt);
+    const diff=shiftEndAt-etaAt, hm=x=>{const m=Math.round(Math.abs(x)/60000);return m>=60?Math.floor(m/60)+' '+t('uH')+' '+String(m%60).padStart(2,'0')+' '+t('uM'):m+' '+t('uM')};
+    $('etaT').className='v '+(diff>=0?'ok':'bad');
+    $('etaD').innerHTML=diff>=0?'<span class="ok">'+t('etaEarly',{t:hm(diff)})+'</span>':'<span class="bad">'+t('etaLate',{t:hm(diff)})+'</span>';
+  } else {
+    $('etaT').textContent='—'; $('etaT').className='v';
+    $('etaD').textContent=t('etaWait');
+  }
   $('doneCnt').textContent=done; $('leftCnt').textContent=rem;
   $('cntBar').style.width=(done/S.total*100)+'%';
 
@@ -520,7 +593,7 @@ function pruneH(h){const lim=Date.now()-30*DAY;return h.filter(r=>r.start>=lim).
 function archive(st,w){
   if(!st||!st.log||!st.log.length) return;
   const last=st.log[st.log.length-1];
-  const rec={id:st.start,start:st.start,end:Math.max(last.ts||0,Date.now()),total:st.total,shift:st.shift,paused:st.pausedTotal||0,work:w,finished:!!st.finished,log:st.log};
+  const rec={id:st.start,start:st.start,end:Math.max(last.ts||0,Date.now()),total:st.total,shift:st.shift,paused:st.pausedTotal||0,work:w,finished:!!st.finished,log:st.log,rescue:st.rescue||0,base:st.baseTotal==null?st.total:st.baseTotal};
   let h=loadH().filter(r=>r.id!==rec.id); h.push(rec); saveH(pruneH(h));
 }
 function getRec(id){return loadH().find(r=>r.id===id)}
@@ -530,7 +603,7 @@ function tStr(ts){return new Date(ts).toLocaleTimeString(dloc(),{hour:'2-digit',
 function resultHtml(r){const d=r.shift-r.work;return d>=0?'<span class="ok">'+t('reserve',{t:fmt(d,true)})+'</span>':'<span class="bad">'+t('overrun',{t:fmt(-d,true)})+'</span>'}
 function renderHistory(){
   const h=pruneH(loadH()); saveH(h);
-  $('hList').innerHTML=h.length?h.map(r=>`<button class="hitem" data-id="${r.id}"><div class="d">${dStr(r.start)} · ${tStr(r.start)}–${tStr(r.end)}</div><div class="m">${t('pShort',{d:cnt(r.log),n:r.total})}${PRO?' · '+t('fStops',{s:r.log.length}):''} · ⌀ ${fmt(r.work/cnt(r.log))} · ${resultHtml(r)}</div></button>`).join(''):`<div class="hint" style="text-align:center;padding:24px">${t('noHistory')}</div>`;
+  $('hList').innerHTML=h.length?h.map(r=>`<button class="hitem" data-id="${r.id}"><div class="d">${dStr(r.start)} · ${tStr(r.start)}–${tStr(r.end)}</div><div class="m">${t('pShort',{d:cnt(r.log),n:r.total})}${r.rescue?' · 🛟 +'+r.rescue:''}${PRO?' · '+t('fStops',{s:r.log.length}):''} · ⌀ ${fmt(r.work/cnt(r.log))} · ${resultHtml(r)}</div></button>`).join(''):`<div class="hint" style="text-align:center;padding:24px">${t('noHistory')}</div>`;
   $('hList').querySelectorAll('.hitem').forEach(b=>b.onclick=()=>{view=+b.dataset.id;show();scrollTo(0,0)});
   $('aSave').disabled=$('aShare').disabled=!h.length;
 }
@@ -538,9 +611,9 @@ function renderDetail(id){
   const r=getRec(id); if(!r){view='history';return show()}
   $('dTitle').textContent=dStr(r.start);
   $('dTotal').textContent=fmt(r.work,true);
-  $('dInfo').innerHTML=`${tStr(r.start)}–${tStr(r.end)} · ${t('pShort',{d:cnt(r.log),n:r.total})} · ⌀ ${fmt(r.work/cnt(r.log))}<br>${resultHtml(r)}`;
+  $('dInfo').innerHTML=`${tStr(r.start)}–${tStr(r.end)} · ${t('pShort',{d:cnt(r.log),n:r.total})}${r.rescue?' · 🛟 +'+r.rescue:''} · ⌀ ${fmt(r.work/cnt(r.log))}<br>${resultHtml(r)}`;
   $('dInfo').innerHTML+=splitHtml(r.log);
-  $('dLog').innerHTML=logRows(r.log);
+  $('dLog').innerHTML=logRows(r.log,r.base);
 }
 $('histBtn').onclick=()=>{view='history';show();scrollTo(0,0)};
 $('hBack').onclick=()=>{view=null;show()};
@@ -561,22 +634,22 @@ function toastKey(k){toast(t(k))}
 function sgn(ms){return (ms>=0?'+':'−')+fmt(Math.abs(ms),true)}
 function serial(ts){return (ts-new Date(ts).getTimezoneOffset()*60000)/DAY+25569}
 function buildRows(recs){
-  const sum=[[t('hDate'),t('hStart'),t('hEnd'),t('hPlanned'),t('hDelivered'),t('hShiftLen'),t('hWork'),t('hBreaks'),t('stops'),t('driveTot'),t('delivTot'),t('hAvg'),t('hAvgDrive'),t('hAvgDeliv'),t('hResult')]];
-  const del=[[t('hDate'),t('hStart'),t('hStop'),t('hParcels'),t('hCount'),t('hDrive'),t('hDeliv'),t('hTime'),t('hNorm'),t('hDiff'),t('hAt')]];
+  const sum=[[t('hDate'),t('hStart'),t('hEnd'),t('hPlanned'),t('hDelivered'),t('hShiftLen'),t('hWork'),t('hBreaks'),t('stops'),t('driveTot'),t('delivTot'),t('hAvg'),t('hAvgDrive'),t('hAvgDeliv'),t('hResult'),t('hRescue')]];
+  const del=[[t('hDate'),t('hStart'),t('hStop'),t('hParcels'),t('hCount'),t('hDrive'),t('hDeliv'),t('hTime'),t('hNorm'),t('hDiff'),t('hAt'),t('hRescue')]];
   recs.slice().sort((a,b)=>a.start-b.start).forEach(r=>{
     const sp=splitTot(r.log);
-    sum.push([{d:r.start,f:4},{d:r.start,f:3},{d:r.end,f:3},r.total,cnt(r.log),{t:r.shift},{t:r.work},{t:r.paused},r.log.length,sp.n?{t:sp.dr}:'',sp.n?{t:sp.dl}:'',{t:r.work/cnt(r.log)},sp.n?{t:sp.dr/sp.n}:'',sp.p?{t:sp.dl/sp.p}:'',sgn(r.shift-r.work)]);
-    r.log.forEach((x,i)=>del.push([{d:r.start,f:4},{d:r.start,f:3},i+1,rangeStr(r.log,i),x.n||1,x.deliv!=null?{t:x.drive||0}:'',x.deliv!=null?{t:x.deliv}:'',{t:x.dur},{t:x.target},((x.dur-x.target)>0?'+':'−')+fmt(Math.abs(x.dur-x.target)),x.ts?{d:x.ts,f:3}:'']));
+    sum.push([{d:r.start,f:4},{d:r.start,f:3},{d:r.end,f:3},r.total,cnt(r.log),{t:r.shift},{t:r.work},{t:r.paused},r.log.length,sp.n?{t:sp.dr}:'',sp.n?{t:sp.dl}:'',{t:r.work/cnt(r.log)},sp.n?{t:sp.dr/sp.n}:'',sp.p?{t:sp.dl/sp.p}:'',sgn(r.shift-r.work),r.rescue||0]);
+    r.log.forEach((x,i)=>del.push([{d:r.start,f:4},{d:r.start,f:3},i+1,rangeStr(r.log,i),x.n||1,x.deliv!=null?{t:x.drive||0}:'',x.deliv!=null?{t:x.deliv}:'',{t:x.dur},{t:x.target},((x.dur-x.target)>0?'+':'−')+fmt(Math.abs(x.dur-x.target)),x.ts?{d:x.ts,f:3}:'',(r.base!=null&&+String(rangeStr(r.log,i)).split('–')[0]>r.base)?'🛟':'']));
   });
   if(!PRO){
     const cut=(rows,drop)=>rows.map(r=>r.filter((_,i)=>!drop.includes(i)));
     const DS=[8,9,10,12,13], DD=[2,4,5,6];
-    const sw=[14,9,9,12,11,12,12,10,10,12,12,14,12,12,16].filter((_,i)=>!DS.includes(i));
-    const dw=[14,9,10,10,9,10,10,10,10,11,12].filter((_,i)=>!DD.includes(i));
+    const sw=[14,9,9,12,11,12,12,10,10,12,12,14,12,12,16,9].filter((_,i)=>!DS.includes(i));
+    const dw=[14,9,10,10,9,10,10,10,10,11,12,9].filter((_,i)=>!DD.includes(i));
     const d2=cut(del,DD); d2[0][2]=t('hParcel');
     return [[t('shSummary'),cut(sum,DS),sw],[t('shDeliv'),d2,dw]];
   }
-  return [[t('shSummary'),sum,[14,9,9,12,11,12,12,10,10,12,12,14,12,12,16]],[t('shDeliv'),del,[14,9,10,10,9,10,10,10,10,11,12]]];
+  return [[t('shSummary'),sum,[14,9,9,12,11,12,12,10,10,12,12,14,12,12,16,9]],[t('shDeliv'),del,[14,9,10,10,9,10,10,10,10,11,12,9]]];
 }
 const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 function colL(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s}
@@ -642,6 +715,40 @@ function exportRecs(recs,mode,tag){
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
   }catch(e){toast(t('failed'))}
 }
+
+
+// ===== Rescue: посылки коллег в конце маршрута =====
+function openRescue(){
+  const r=S.rescue||0;
+  $('rN').value=10; $('rMin').value=0;
+  $('rNow').textContent=r?t('rescueNow',{n:r}):'';
+  $('rDel').classList.toggle('hidden',!r);
+  $('rModal').classList.remove('hidden');
+}
+function applyRescue(sign){
+  const now=Date.now();
+  let n=Math.max(0,Math.floor(+$('rN').value||0)), mins=Math.max(0,Math.floor(+$('rMin').value||0));
+  if(sign<0){ n=Math.min(n,S.rescue||0, S.total-cnt(S.log)); mins=Math.min(mins,Math.round((S.extraMs||0)/60000)); }
+  if(!n && !mins){ $('rModal').classList.add('hidden'); return; }
+  if(S.baseTotal==null) S.baseTotal=S.total;
+  if(S.finished && sign>0){                 // смена закончена — продолжаем, простой не считаем
+    S.pausedTotal+=now-(S.finishedAt||now); S.finished=false; S.finishedAt=null;
+    S.curStartWork=work(now);
+  }
+  S.total+=sign*n; S.rescue=(S.rescue||0)+sign*n;
+  S.shift+=sign*mins*60000; S.extraMs=(S.extraMs||0)+sign*mins*60000;
+  const w=work(now), rem=S.total-cnt(S.log);
+  if(rem>0) S.curTarget=Math.max(0,(S.shift-w)/rem);
+  else if(!S.finished){ S.finished=true; S.finishedAt=now; }
+  if(S.finished) archive(S,S.log.length?S.log[S.log.length-1].at:w);
+  save(); $('rModal').classList.add('hidden'); show(); buzz(40);
+}
+$('rescueBtn').onclick=openRescue;
+$('fRescue').onclick=openRescue;
+$('rCancel').onclick=()=>$('rModal').classList.add('hidden');
+$('rAdd').onclick=()=>applyRescue(1);
+$('rDel').onclick=()=>applyRescue(-1);
+document.querySelectorAll('#rChips button').forEach(b=>b.onclick=()=>{$('rN').value=b.dataset.n});
 
 // free stopwatch
 const SWK='delivery-sw-v1';
